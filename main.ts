@@ -30,6 +30,12 @@ for (const p of posts) {
     process.exit(1);
   }
 }
+// The house reads a duplicated address once, but a list with duplicates usually means a post was
+// pasted twice and another one forgotten; refuse it here so the mistake surfaces before submission.
+if (new Set(posts).size !== posts.length) {
+  console.error('POSTS.json lists the same post address twice.');
+  process.exit(1);
+}
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
