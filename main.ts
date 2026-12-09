@@ -10,11 +10,26 @@
 // Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Validate the hand-in before copying: POSTS.json must be {"posts": [...]} with 1-4 x.com status
+// addresses, so a malformed list fails loudly here instead of at the house gate.
+const parsed = JSON.parse(readFileSync(join(BOT_DIR, 'POSTS.json'), 'utf8')) as { posts?: unknown };
+const posts = parsed.posts;
+if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
+  console.error('POSTS.json must hold {"posts": [...]} with 1 to 4 post addresses.');
+  process.exit(1);
+}
+for (const p of posts) {
+  if (typeof p !== 'string' || !/^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+$/.test(p)) {
+    console.error(`POSTS.json entry is not an X status address: ${String(p)}`);
+    process.exit(1);
+  }
+}
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
